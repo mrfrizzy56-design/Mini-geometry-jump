@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Mini Geometry Dash</title>
+<style>
+body {
+  margin: 0;
+  background: #111;
+  overflow: hidden;
+}
+canvas {
+  display: block;
+  margin: auto;
+  background: #222;
+}
+</style>
+</head>
+<body>
+<canvas id="game" width="800" height="400"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let player = { x: 80, y: 300, w: 30, h: 30, vy: 0, onGround: true };
+let gravity = 0.6;
+let jumpPower = -12;
+let obstacles = [];
+let speed = 5;
+let score = 0;
+let gameOver = false;
+
+function spawnObstacle() {
+  const h = 30 + Math.random() * 50;
+  obstacles.push({ x: canvas.width, y: 330 - h, w: 30, h: h });
+}
+setInterval(spawnObstacle, 1400);
+
+function reset() {
+  obstacles = [];
+  score = 0;
+  player.y = 300;
+  player.vy = 0;
+  gameOver = false;
+}
+
+function update() {
+  if (gameOver) return;
+
+  player.vy += gravity;
+  player.y += player.vy;
+
+  if (player.y >= 300) {
+    player.y = 300;
+    player.vy = 0;
+    player.onGround = true;
+  }
+
+  obstacles.forEach(o => {
+    o.x -= speed;
+    if (
+      player.x < o.x + o.w &&
+      player.x + player.w > o.x &&
+      player.y < o.y + o.h &&
+      player.y + player.h > o.y
+    ) {
+      gameOver = true;
+    }
+  });
+
+  obstacles = obstacles.filter(o => o.x + o.w > 0);
+  score++;
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  ctx.fillStyle = "#444";
+  ctx.fillRect(0, 330, canvas.width, 70);
+
+  ctx.fillStyle = "#00ffcc";
+  ctx.fillRect(player.x, player.y, player.w, player.h);
+
+  ctx.fillStyle = "#ff4444";
+  obstacles.forEach(o => ctx.fillRect(o.x, o.y, o.w, o.h));
+
+  ctx.fillStyle = "#fff";
+  ctx.font = "20px Arial";
+  ctx.fillText("Score: " + score, 20, 30);
+
+  if (gameOver) {
+    ctx.font = "40px Arial";
+    ctx.fillText("Game Over!", 300, 200);
+    ctx.font = "20px Arial";
+    ctx.fillText("Press Space to restart", 280, 240);
+  }
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+loop();
+
+function jump() {
+  if (player.onGround) {
+    player.vy = jumpPower;
+    player.onGround = false;
+  }
+}
+
+document.addEventListener("keydown", e => {
+  if (e.code === "Space") {
+    if (gameOver) reset();
+    else jump();
+  }
+});
+document.addEventListener("click", () => {
+  if (gameOver) reset();
+  else jump();
+});
+</script>
+</body>
+</html>
